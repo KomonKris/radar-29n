@@ -100,7 +100,7 @@ def mensaje(c):
         partes.append("🟢 <b>Más crecen</b>\n" + "\n".join(map(item, g[:5])))
         partes.append("🔴 <b>Más bajan</b>\n" + "\n".join(map(item, g[-5:][::-1])))
     partes += [f"<i>Fuente: {html.escape(c.get('fuente', ''))}, {html.escape(c.get('hora_dato', ''))}. "
-               f"Dif = puntos frente al mismo corte del 23J. {PIE}</i>"]
+               f"Diferencias en puntos frente al mismo corte del 23J. Las 52 provincias, en el PDF. {PIE}</i>"]
     return "\n\n".join(partes)
 
 
