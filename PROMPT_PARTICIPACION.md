@@ -16,8 +16,9 @@ Si en `drive.datos` existe `enviado_participacion_CORTE`, termina ("ya enviado")
 Busca la participación **por provincia** (las 52) del corte, en este orden; para en la primera que dé las 52:
 1. Web oficial del Ministerio del Interior para el 29N: `https://29neleccionesgenerales.es` (sección avances de participación / resultados, por provincia). Si da 403, prueba con el navegador o WebFetch.
 2. Ficheros del Ministerio para medios, si `config.json` trae `participacion.fuente_url`.
-3. Medios que replican el dato oficial por provincia: RTVE (`rtve.es/noticias/elecciones/generales/`), El País, elDiario.es, La Vanguardia, Público.
-4. Solo nacional: `https://politicheck.es/29n-resultados`. Con esto **no** se publica: sirve para el aviso.
+3. `https://www.democrata.es/elecciones-generales-espana/resultados-29n`: listado de las 52 provincias, cada una en `/resultados-29n/{comunidad}/{provincia}` (p. ej. `/galicia/a-coruna`) con «Escrutado» y «Participación» en HTML. Útil sobre todo en el `cierre`. Comprueba que la página diga 29N y no «23 de julio de 2023» (hasta el día D muestra el 23J).
+4. Medios que replican el dato oficial por provincia: RTVE (`rtve.es/noticias/elecciones/generales/`), El País, elDiario.es, La Vanguardia, Público.
+5. Solo nacional: `https://politicheck.es/29n-resultados`. Con esto **no** se publica: sirve para el aviso.
 
 Escribe `/tmp/corte.json` (esquema en el docstring de `participacion.py`):
 - `provincias` con los **nombres exactos** de `participacion.PROVINCIAS` (p. ej. "A Coruña", "Bizkaia", "Las Palmas", "Santa Cruz de Tenerife", "Baleares"). Cifras tal cual, punto decimal.
