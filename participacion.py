@@ -4,7 +4,7 @@ Mismo bot, mismos canales y misma función de envío que radar.py. La captura la
 Claude en la rutina (lee la fuente y escribe corte.json); este script hace lo determinista:
 
   python participacion.py validar <corte.json>                sale 1 si no cuadra
-  python participacion.py mensaje <corte.json>                HTML de Telegram (tabla en <pre>)
+  python participacion.py mensaje <corte.json>                HTML de Telegram (total, 5 que más crecen y 5 que más bajan)
   python participacion.py informe <corte.json>...             HTML del documento (todos los cortes del día)
   python participacion.py enviar <destino> --texto F [--pdf F]  igual que radar.py enviar
   python participacion.py --self-check
@@ -99,11 +99,7 @@ def mensaje(c):
         item = lambda x: f"{html.escape(x[0])} {_delta(x[1], x[2])}"
         partes.append("🟢 <b>Más crecen</b>\n" + "\n".join(map(item, g[:5])))
         partes.append("🔴 <b>Más bajan</b>\n" + "\n".join(map(item, g[-5:][::-1])))
-    ancho = 11
-    t = [f"{'Provincia':<{ancho}} {'29N':>5} {'23J':>5} {'Dif':>5}"]
-    t += [f"{PROVINCIAS[n]:<{ancho}} {_d(v):>5} {_d(a) if a is not None else '—':>5} {_delta(v, a):>5}" for n, v, a in f]
-    partes += [f"<pre>{html.escape(chr(10).join(t))}</pre>",
-               f"<i>Fuente: {html.escape(c.get('fuente', ''))}, {html.escape(c.get('hora_dato', ''))}. "
+    partes += [f"<i>Fuente: {html.escape(c.get('fuente', ''))}, {html.escape(c.get('hora_dato', ''))}. "
                f"Dif = puntos frente al mismo corte del 23J. {PIE}</i>"]
     return "\n\n".join(partes)
 
@@ -170,11 +166,10 @@ def self_check():
         f = filas(c)
         assert f[0][0] == "Madrid" and f[-1][0] == "Soria"
         m = mensaje(c)
-        assert "<pre>" in m and "−" not in m and "+5,0" in m and "-5,0" in m and "-2,0 pts" in m
-        assert m.index("30,0 %") < m.index("Más crecen") < m.index("Madrid +5,0") < m.index("Más bajan") < m.index("Soria -5,0") < m.index("<pre>")
+        assert "<pre>" not in m and "−" not in m and "+5,0" in m and "-5,0" in m and "-2,0 pts" in m
+        assert m.index("30,0 %") < m.index("Más crecen") < m.index("Madrid +5,0") < m.index("Más bajan") < m.index("Soria -5,0") < m.index("Fuente")
         assert color(5, 5) == VERDES[2] and color(-5, 5) == ROJOS[2] and color(1, 5) == VERDES[0] and color(0.2, 5) == "" and color(None, 5) == ""
         assert len(m) < 4000, len(m)
-        assert max(len(l) for l in m[m.index("<pre>") + 5:m.index("</pre>")].split("\n")) <= 29
         x = informe([dict(c, corte="cierre", escrutado=99.0), c])
         assert x.index("Avance de las 14:00") < x.index("Participación al cierre") and "99,0 % escrutado" in x
         assert x.count("<tr>") == 2 + len(PROVINCIAS)

@@ -26,7 +26,7 @@ Escribe `/tmp/corte.json` (esquema en el docstring de `participacion.py`):
 - `fuente`: "Ministerio del Interior" si viene de la web oficial; si viene de un medio, "Ministerio del Interior, vía <medio>". `hora_dato`: hora del dato.
 - En `cierre`, `escrutado` = % escrutado en el momento de la captura.
 
-`participacion.py validar /tmp/corte.json`. Si falla, corrige releyendo la fuente. Si tras un segundo intento faltan provincias, **no publiques**: avisa a Cris (paso 6) con el total nacional y qué provincias faltan. La pasada siguiente lo reintenta.
+`participacion.py validar /tmp/corte.json`. Si falla, corrige releyendo la fuente. Si tras un segundo intento faltan provincias, **no publiques** y **avisa siempre a Cris por el bot** (paso 6), también en las pasadas de reintento: qué fuentes probaste y qué respondió cada una (p. ej. «29neleccionesgenerales.es 403»), el total nacional si lo tienes y qué provincias faltan. La pasada siguiente lo reintenta. Un aviso por pasada; nunca termines en silencio si no has podido publicar.
 
 ## 3. Guardar
 Sube `/tmp/corte.json` a `drive.datos` como `participacion_CORTE.json` (`application/json`, `disableConversionToGoogleType` = true). Descarga los `participacion_*.json` que ya existan de los cortes anteriores a `/tmp/cortes/` (decodifica con python, nunca a mano).
