@@ -86,26 +86,38 @@ def filas(c):
 
 def mensaje(c):
     r = ref(c["corte"])
-    cab = f"🗳 <b>Participación 29N · {CORTES[c['corte']]}</b>"
-    if c["corte"] == "cierre":
-        cab += f"\nEscrutado: {_d(c['escrutado'])} % (dato provisional)"
-    tot = f"🇪🇸 <b>España: {_d(c['total'])} %</b>"
+    linea = f"🗳 <b>Participación 29N: {_d(c['total'])} %</b>"
     if r:
-        tot += f" · 23J: {_d(r['total'])} % · <b>{_delta(c['total'], r['total'])} pts</b>"
+        linea += f" · <b>{_delta(c['total'], r['total'])} pts</b> frente al 23J ({_d(r['total'])} %)"
+    sub = CORTES[c["corte"]]
+    if c["corte"] == "cierre":
+        sub += f" · escrutado {_d(c['escrutado'])} % (provisional)"
+    partes = [f"{linea}\n{sub}"]
     f = filas(c)
+    g = [x for x in f if x[2] is not None]  # sin 23J por provincia no hay ranking
+    if g:
+        item = lambda x: f"{html.escape(x[0])} {_delta(x[1], x[2])}"
+        partes.append("🟢 <b>Más crecen</b>\n" + "\n".join(map(item, g[:5])))
+        partes.append("🔴 <b>Más bajan</b>\n" + "\n".join(map(item, g[-5:][::-1])))
     ancho = 11
     t = [f"{'Provincia':<{ancho}} {'29N':>5} {'23J':>5} {'Dif':>5}"]
     t += [f"{PROVINCIAS[n]:<{ancho}} {_d(v):>5} {_d(a) if a is not None else '—':>5} {_delta(v, a):>5}" for n, v, a in f]
-    partes = [cab, tot]
-    if r and r.get("provincias"):  # sin 23J por provincia no hay ranking
-        f = [x for x in f if x[2] is not None]
-        sube = [f"{n} ({_delta(v, a)})" for n, v, a in f[:3]]
-        baja = [f"{n} ({_delta(v, a)})" for n, v, a in f[-3:][::-1]]
-        partes.append(f"▲ Más sube: {html.escape(', '.join(sube))}\n▼ Más baja: {html.escape(', '.join(baja))}")
     partes += [f"<pre>{html.escape(chr(10).join(t))}</pre>",
                f"<i>Fuente: {html.escape(c.get('fuente', ''))}, {html.escape(c.get('hora_dato', ''))}. "
                f"Dif = puntos frente al mismo corte del 23J. {PIE}</i>"]
     return "\n\n".join(partes)
+
+
+VERDES = ("#e3f4e3", "#b5e0b5", "#7cc67c")  # suave -> intenso
+ROJOS = ("#fbe3e3", "#f3b5b5", "#e57f7f")
+
+
+def color(d, maximo):
+    """Fondo de la celda Dif: 3 tonos según |d| frente a la mayor diferencia del corte; casi 0, sin color."""
+    if d is None or not maximo or abs(d) < 0.15 * maximo:
+        return ""
+    nivel = min(2, int(3 * abs(d) / maximo - 1e-9))
+    return (VERDES if d > 0 else ROJOS)[nivel]
 
 
 def informe(cortes):
@@ -113,20 +125,24 @@ def informe(cortes):
     cs = sorted(cortes, key=lambda c: list(CORTES).index(c["corte"]))
     e = html.escape
     cab = "".join(f"<th>{e(CORTES[c['corte']])}</th><th>23J</th><th>Dif</th>" for c in cs)
+    maximo = {c["corte"]: max((abs(v - a) for _, v, a in filas(c) if a is not None), default=0) for c in cs}
     def fila(nombre, valor):
         celdas = ""
         for c in cs:
             r = ref(c["corte"]) or {}
             a = r.get("total") if nombre is None else r.get("provincias", {}).get(nombre)
             v = valor(c)
-            celdas += f"<td>{_d(v)}</td><td>{_d(a) if a is not None else '—'}</td><td>{_delta(v, a).strip()}</td>"
+            fondo = color(None if a is None else v - a, maximo[c["corte"]]) if nombre else ""
+            estilo = f" style='background-color:{fondo}'" if fondo else ""
+            celdas += f"<td>{_d(v)}</td><td>{_d(a) if a is not None else '—'}</td><td{estilo}>{_delta(v, a).strip()}</td>"
         return celdas
     H = [f"<html><head><meta charset='utf-8'><style>{radar.CSS}"
          "table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:3pt 5pt;font-size:9.5pt}"
          "td{text-align:right}td:first-child{text-align:left}</style></head><body>",
          "<h1>Participación 29N por provincia</h1>",
          f"<p>Elecciones generales, 29 de noviembre de 2026. Cortes: {e(', '.join(CORTES[c['corte']] for c in cs))}. "
-         "Porcentajes de participación; Dif en puntos frente al mismo corte del 23J (2023).</p>",
+         "Porcentajes de participación; Dif en puntos frente al mismo corte del 23J (2023). "
+         "Verde: sube; rojo: baja; cuanto más intenso, mayor la diferencia dentro de ese corte.</p>",
          f"<table><tr><th>Provincia</th>{cab}</tr>",
          f"<tr><td><b>España</b></td>{fila(None, lambda c: c['total'])}</tr>"]
     H += [f"<tr><td>{e(n)}</td>{fila(n, lambda c, n=n: c['provincias'][n])}</tr>" for n in sorted(PROVINCIAS)]
@@ -155,11 +171,14 @@ def self_check():
         assert f[0][0] == "Madrid" and f[-1][0] == "Soria"
         m = mensaje(c)
         assert "<pre>" in m and "−" not in m and "+5,0" in m and "-5,0" in m and "-2,0 pts" in m
+        assert m.index("30,0 %") < m.index("Más crecen") < m.index("Madrid +5,0") < m.index("Más bajan") < m.index("Soria -5,0") < m.index("<pre>")
+        assert color(5, 5) == VERDES[2] and color(-5, 5) == ROJOS[2] and color(1, 5) == VERDES[0] and color(0.2, 5) == "" and color(None, 5) == ""
         assert len(m) < 4000, len(m)
         assert max(len(l) for l in m[m.index("<pre>") + 5:m.index("</pre>")].split("\n")) <= 29
         x = informe([dict(c, corte="cierre", escrutado=99.0), c])
         assert x.index("Avance de las 14:00") < x.index("Participación al cierre") and "99,0 % escrutado" in x
         assert x.count("<tr>") == 2 + len(PROVINCIAS)
+        assert x.count(VERDES[2]) == 2 and x.count(ROJOS[2]) == 2  # Madrid y Soria, en los dos cortes
     finally:
         ref = _ref
     print("self-check ok")
