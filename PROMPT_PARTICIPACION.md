@@ -13,8 +13,8 @@ Ejecuta con `/usr/bin/python3 -X utf8 participacion.py`. No hace falta pymupdf.
 Si en `drive.datos` existe `enviado_participacion_CORTE`, termina ("ya enviado").
 
 ## 2. Capturar el dato
-Busca la participación **por provincia** (las 52) del corte, en este orden; para en la primera que dé las 52:
-1. Web oficial del Ministerio del Interior para el 29N: `https://29neleccionesgenerales.es` (sección avances de participación / resultados, por provincia). Si da 403, prueba con el navegador o WebFetch.
+Busca la participación **por provincia** (las 52) del corte, en este orden; para en la primera que dé las 52. Lee cada web con WebFetch o con `curl` normal desde Bash. Si una web bloquea (403, captcha), no intentes saltarte el bloqueo: anótalo para el aviso y pasa a la siguiente.
+1. Web oficial del Ministerio del Interior para el 29N: `https://29neleccionesgenerales.es` (sección avances de participación / resultados, por provincia).
 2. Ficheros del Ministerio para medios, si `config.json` trae `participacion.fuente_url`.
 3. `https://www.democrata.es/elecciones-generales-espana/resultados-29n`: listado de las 52 provincias, cada una en `/resultados-29n/{comunidad}/{provincia}` (p. ej. `/galicia/a-coruna`) con «Escrutado» y «Participación» en HTML. Útil sobre todo en el `cierre`. Comprueba que la página diga 29N y no «23 de julio de 2023» (hasta el día D muestra el 23J).
 4. Medios que replican el dato oficial por provincia: RTVE (`rtve.es/noticias/elecciones/generales/`), El País, elDiario.es, La Vanguardia, Público.
@@ -33,7 +33,7 @@ Sube `/tmp/corte.json` a `drive.datos` como `participacion_CORTE.json` (`applica
 
 ## 4. Documento
 `participacion.py informe /tmp/cortes/*.json /tmp/corte.json > /tmp/participacion.html` (todos los cortes del día en una tabla).
-En `drive.informes_donantes`/NOVIEMBRE crea el Google Doc `Participacion29N_CORTE` desde ese HTML (`text/html`). Expórtalo a PDF con `download_file_content` (`exportMimeType` `application/pdf`) y decodifícalo a `/tmp/Participacion29N_CORTE.pdf`.
+En `drive.informes_donantes`/NOVIEMBRE crea el Google Doc `Participacion29N_CORTE` desde ese HTML (`text/html`; si la subida por referencia de archivo falla, usa `textContent`, como en los simulacros). Expórtalo a PDF con `download_file_content` (`exportMimeType` `application/pdf`) y copia el fichero que guarde la herramienta (o decodifica el base64 con python) a `/tmp/Participacion29N_CORTE.pdf`.
 
 ## 5. Enviar
 ```
