@@ -9,16 +9,23 @@ Ejecuta con `/usr/bin/python3 -X utf8 participacion.py`. No hace falta pymupdf.
 - 18:30–21:59 → `18:00` (avance de las 18:00)
 - desde 22:00 → `cierre` (participación del escrutinio provisional)
 
+## 0. Mensaje de bienvenida (una sola vez en todo el día)
+Si en `drive.datos` **no** existe `enviado_participacion_intro`:
+1. Escribe en `/tmp/intro.txt` exactamente: `¡Hola! Os vamos a informar de cómo va la participación para activar narrativas de prebunking y debunking.`
+2. `participacion.py enviar ecosistema --texto /tmp/intro.txt` (solo Monitoreo de Actualidad; a donantes no).
+3. Crea `enviado_participacion_intro` en `drive.datos` con la hora.
+
+Va antes que cualquier dato, aunque esta pasada no consiga publicar.
+
 ## 1. ¿Ya se envió?
 Si en `drive.datos` existe `enviado_participacion_CORTE`, termina ("ya enviado").
 
 ## 2. Capturar el dato
 Busca la participación **por provincia** (las 52) del corte, en este orden; para en la primera que dé las 52. Lee cada web con WebFetch o con `curl` normal desde Bash. Si una web bloquea (403, captcha), no intentes saltarte el bloqueo: anótalo para el aviso y pasa a la siguiente.
 1. Web oficial del Ministerio del Interior para el 29N: `https://29neleccionesgenerales.es` (sección avances de participación / resultados, por provincia).
-2. Ficheros del Ministerio para medios, si `config.json` trae `participacion.fuente_url`.
-3. `https://www.democrata.es/elecciones-generales-espana/resultados-29n`: listado de las 52 provincias, cada una en `/resultados-29n/{comunidad}/{provincia}` (p. ej. `/galicia/a-coruna`) con «Escrutado» y «Participación» en HTML. Útil sobre todo en el `cierre`. Comprueba que la página diga 29N y no «23 de julio de 2023» (hasta el día D muestra el 23J).
-4. Medios que replican el dato oficial por provincia: RTVE (`rtve.es/noticias/elecciones/generales/`), El País, elDiario.es, La Vanguardia, Público.
-5. Solo nacional: `https://politicheck.es/29n-resultados`. Con esto **no** se publica: sirve para el aviso.
+2. `https://www.democrata.es/elecciones-generales-espana/resultados-29n`: listado de las 52 provincias, cada una en `/resultados-29n/{comunidad}/{provincia}` (p. ej. `/galicia/a-coruna`) con «Escrutado» y «Participación» en HTML. Útil sobre todo en el `cierre`. Comprueba que la página diga 29N y no «23 de julio de 2023» (hasta el día D muestra el 23J).
+3. Medios que replican el dato oficial por provincia: RTVE (`rtve.es/noticias/elecciones/generales/`), El País, elDiario.es, La Vanguardia, Público.
+4. Solo nacional: `https://politicheck.es/29n-resultados`. Con esto **no** se publica: sirve para el aviso.
 
 Escribe `/tmp/corte.json` (esquema en el docstring de `participacion.py`):
 - `provincias` con los **nombres exactos** de `participacion.PROVINCIAS` (p. ej. "A Coruña", "Bizkaia", "Las Palmas", "Santa Cruz de Tenerife", "Baleares"). Cifras tal cual, punto decimal.
@@ -26,7 +33,7 @@ Escribe `/tmp/corte.json` (esquema en el docstring de `participacion.py`):
 - `fuente`: "Ministerio del Interior" si viene de la web oficial; si viene de un medio, "Ministerio del Interior, vía <medio>". `hora_dato`: hora del dato.
 - En `cierre`, `escrutado` = % escrutado en el momento de la captura.
 
-`participacion.py validar /tmp/corte.json`. Si falla, corrige releyendo la fuente. Si tras un segundo intento faltan provincias, **no publiques** y **avisa siempre a Cris por el bot** (paso 6), también en las pasadas de reintento: qué fuentes probaste y qué respondió cada una (p. ej. «29neleccionesgenerales.es 403»), el total nacional si lo tienes y qué provincias faltan. La pasada siguiente lo reintenta. Un aviso por pasada; nunca termines en silencio si no has podido publicar.
+`participacion.py validar /tmp/corte.json`. Si falla, corrige releyendo la fuente. Si tras un segundo intento faltan provincias, **no publiques** y **avisa siempre a Cris por el bot** (paso 6), también en las pasadas de reintento: qué fuentes probaste y qué respondió cada una (p. ej. «29neleccionesgenerales.es 403»), el total nacional si lo tienes y qué provincias faltan. Cada corte tiene 3 pasadas (a :30, a la hora siguiente en punto y a la siguiente y media); en la tercera, di en el aviso que es la última y que hace falta pasar las cifras a mano. Un aviso por pasada; nunca termines en silencio si no has podido publicar.
 
 ## 3. Guardar
 Sube `/tmp/corte.json` a `drive.datos` como `participacion_CORTE.json` (`application/json`, `disableConversionToGoogleType` = true). Descarga los `participacion_*.json` que ya existan de los cortes anteriores a `/tmp/cortes/` (decodifica con python, nunca a mano).
