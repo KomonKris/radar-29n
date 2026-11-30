@@ -199,7 +199,12 @@ def _monitoreo(d):
     ev = {f["tema"]: f for f in d.get("evolutivo", {}).get("filas", [])}
     falta = d.get("pendiente", [])
     L = [f"🗳️ <b>Radar 29N · {fecha_larga(d['fecha'])}</b>",
-         f"⏳ Faltan <b>{(ELECCIONES - date.fromisoformat(d['fecha'])).days} días</b> para el 29N"]
+         ]
+    _dias = (ELECCIONES - date.fromisoformat(d['fecha'])).days
+    if _dias > 0:
+        L.append(f"⏳ Faltan <b>{_dias} días</b> para el 29N")
+    elif _dias < 0:
+        L.append("🗳️ Elecciones celebradas el 29N")
     if falta:
         L.append(f"⚠️ <i>{e(', '.join(falta))}: pendiente, se completará mañana.</i>")
     if d.get("tono"):
